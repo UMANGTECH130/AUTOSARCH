@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101522">
+  <title>AUTOSARCH — Search your web</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="AUTOSARCH home">
+      <span class="brand-mark" aria-hidden="true">A</span>
+      <span>AUTO<span class="brand-accent">SARCH</span></span>
+    </a>
+    <span class="local-badge"><span class="status-dot"></span> LOCAL SEARCH</span>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <p class="eyebrow">YOUR OWN LITTLE CORNER OF THE WEB</p>
+      <h1 id="page-title">Find what <span>matters.</span></h1>
+      <p class="intro">Crawl a public website, build a local index, and find its pages in seconds.</p>
+
+      <form id="search-form" class="search-box">
+        <label class="sr-only" for="query">Search indexed pages</label>
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="query" name="query" type="search" placeholder="Search your indexed pages…" autocomplete="off">
+        <button class="search-button" type="submit">Search <span aria-hidden="true">→</span></button>
+      </form>
+      <p id="index-status" class="index-status" aria-live="polite">No pages indexed yet. Add a website below to get started.</p>
+    </section>
+
+    <section class="crawl-panel" aria-labelledby="crawl-heading">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">BUILD YOUR INDEX</p>
+          <h2 id="crawl-heading">Add a website</h2>
+        </div>
+        <span class="panel-icon" aria-hidden="true">↗</span>
+      </div>
+      <form id="crawl-form">
+        <label for="seed-url">Website URL</label>
+        <div class="url-input-wrap">
+          <span aria-hidden="true">https://</span>
+          <input id="seed-url" name="url" type="text" inputmode="url" placeholder="example.com" required>
+        </div>
+        <div class="crawl-options">
+          <div class="field">
+            <label for="max-pages">Page limit <span>up to 50</span></label>
+            <input id="max-pages" name="maxPages" type="number" min="1" max="50" value="20">
+          </div>
+          <div class="field">
+            <label for="max-depth">Link depth <span>up to 3</span></label>
+            <input id="max-depth" name="maxDepth" type="number" min="0" max="3" value="2">
+          </div>
+          <button id="crawl-button" class="crawl-button" type="submit">Crawl &amp; index <span aria-hidden="true">↗</span></button>
+        </div>
+      </form>
+      <p class="crawl-note"><span aria-hidden="true">ⓘ</span> AUTOSARCH respects robots.txt, stays on the website you enter, and only indexes public pages.</p>
+      <p id="crawl-message" class="message" aria-live="polite"></p>
+      <div class="saved-sources-row">
+        <button id="crawl-sources-button" class="secondary-crawl-button" type="button">Crawl saved links (51)</button>
+        <span>One seed page per saved website; robots.txt rules apply.</span>
+      </div>
+      <p id="sources-message" class="message" aria-live="polite"></p>
+    </section>
+
+    <section id="results-section" class="results-section" aria-live="polite" hidden>
+      <div class="results-heading">
+        <div>
+          <p class="eyebrow">SEARCH RESULTS</p>
+          <h2 id="results-title">Pages</h2>
+        </div>
+        <span id="result-count" class="result-count"></span>
+      </div>
+      <div id="results-list" class="results-list"></div>
+    </section>
+  </main>
+
+  <footer>
+    <span>AUTOSARCH</span>
+    <span>A small, local search engine for the web you choose.</span>
+  </footer>
+  <script src="/app.js" defer></script>
+</body>
+</html>

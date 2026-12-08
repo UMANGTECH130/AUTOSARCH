@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+autosarch.db
+autosarch.log
+.env
+.venv/
+venv/
