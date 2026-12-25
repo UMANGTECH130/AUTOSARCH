@@ -17,7 +17,8 @@ On Windows, `python launch_autosarch.py` starts the server and opens the page.
 By default, the search index is stored in `autosarch.db` beside the app. Set
 `AUTOSARCH_DATA_DIR` to use another data directory. On a host, set `PORT` to
 the port provided by the hosting service and keep the data directory on
-persistent storage.
+persistent storage. The local server listens on the computer's network
+interfaces so a phone on the same trusted Wi-Fi can connect.
 
 ## Saved sources
 
@@ -41,8 +42,9 @@ public pages.
 
 ## Android app
 
-The `mobile-android` folder contains a WebView app for the hosted service. Once
-the Render HTTPS URL is ready, build an APK that opens it automatically:
+The `mobile-android` folder contains a WebView app. It accepts an HTTPS hosted
+server URL, or an HTTP private IPv4 address for a computer on the same Wi-Fi.
+Once the Render HTTPS URL is ready, build an APK that opens it automatically:
 
 ```powershell
 cd mobile-android
@@ -51,7 +53,9 @@ cd mobile-android
 
 Replace the example with the service's real HTTPS URL. The APK is written to
 `app/build/outputs/apk/debug/app-debug.apk`. Without the build property, the
-app asks for an HTTPS server URL on first launch.
+app asks for the server URL on first launch. For local Wi-Fi, enter the
+computer's private IPv4 address with port 8000, such as
+`http://192.168.1.10:8000`; the actual address depends on the Wi-Fi network.
 
 ## Crawl limits and safety
 

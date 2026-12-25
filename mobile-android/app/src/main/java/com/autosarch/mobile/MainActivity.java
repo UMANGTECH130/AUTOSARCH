@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
         layout.addView(title);
 
         TextView instructions = new TextView(this);
-        instructions.setText("Enter the HTTPS address of your hosted AUTOSARCH server.");
+        instructions.setText("Enter an HTTPS server address, or your computer's HTTP address on the same Wi-Fi.");
         instructions.setTextColor(TEXT_COLOR);
         instructions.setTextSize(16);
         instructions.setPadding(0, 0, 0, dp(20));
@@ -77,7 +77,7 @@ public class MainActivity extends Activity {
         urlInput.setSingleLine(true);
         urlInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_VARIATION_URI);
-        urlInput.setHint("https://your-autosarch-server.com");
+        urlInput.setHint("http://192.168.1.10:8000");
         urlInput.setText(currentUrl);
         urlInput.setTextColor(TEXT_COLOR);
         urlInput.setHintTextColor(Color.LTGRAY);
@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
         saveButton.setOnClickListener(view -> {
             String url = normalizeServerUrl(urlInput.getText().toString());
             if (url == null) {
-                error.setText("Enter a valid HTTPS server address, for example https://example.com");
+                error.setText("Use an HTTPS address or a private Wi-Fi IPv4 address, for example http://192.168.1.10:8000");
                 return;
             }
             preferences().edit().putString(SERVER_URL_KEY, url).apply();
@@ -112,8 +112,13 @@ public class MainActivity extends Activity {
     private String normalizeServerUrl(String input) {
         String value = input.trim();
         Uri uri = Uri.parse(value);
-        if (!"https".equalsIgnoreCase(uri.getScheme())
-                || uri.getHost() == null
+        String scheme = uri.getScheme();
+        String host = uri.getHost();
+        boolean secureServer = "https".equalsIgnoreCase(scheme);
+        boolean localWifiServer = "http".equalsIgnoreCase(scheme)
+                && host != null && isPrivateIpv4Address(host);
+        if ((!secureServer && !localWifiServer)
+                || host == null
                 || uri.getUserInfo() != null
                 || (uri.getPath() != null && !uri.getPath().isEmpty() && !"/".equals(uri.getPath()))
                 || uri.getQuery() != null
@@ -121,6 +126,29 @@ public class MainActivity extends Activity {
             return null;
         }
         return value.endsWith("/") ? value.substring(0, value.length() - 1) : value;
+    }
+
+    private boolean isPrivateIpv4Address(String host) {
+        String[] parts = host.split("\\.", -1);
+        if (parts.length != 4) {
+            return false;
+        }
+        int[] octets = new int[4];
+        for (int index = 0; index < parts.length; index++) {
+            try {
+                octets[index] = Integer.parseInt(parts[index]);
+            } catch (NumberFormatException exception) {
+                return false;
+            }
+            if (octets[index] < 0 || octets[index] > 255
+                    || !Integer.toString(octets[index]).equals(parts[index])) {
+                return false;
+            }
+        }
+        return octets[0] == 10
+                || (octets[0] == 172 && octets[1] >= 16 && octets[1] <= 31)
+                || (octets[0] == 192 && octets[1] == 168)
+                || (octets[0] == 169 && octets[1] == 254);
     }
 
     private void showApp(String serverUrl) {
