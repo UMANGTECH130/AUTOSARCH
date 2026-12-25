@@ -19,7 +19,8 @@
   <main>
     <section class="hero" aria-labelledby="page-title">
       <p class="eyebrow">YOUR OWN LITTLE CORNER OF THE WEB</p>
-      <h1 id="page-title">Find what <span>matters.</span></h1>
+      <h1 id="page-title">AUTO<span>SARCH</span></h1>
+      <p class="creator-name">UMANG KUMAR</p>
       <p class="intro">Crawl a public website, build a local index, and find its pages in seconds.</p>
 
       <form id="search-form" class="search-box">
@@ -39,6 +40,11 @@
         </div>
         <span class="panel-icon" aria-hidden="true">↗</span>
       </div>
+      <div id="crawl-admin-field" class="field admin-key-field" hidden>
+        <label for="crawl-admin-key">Crawl admin key</label>
+        <input id="crawl-admin-key" type="password" autocomplete="off" placeholder="Only needed by the site owner">
+        <p class="crawl-note">Search is public. Crawling is restricted to the site owner.</p>
+      </div>
       <form id="crawl-form">
         <label for="seed-url">Website URL</label>
         <div class="url-input-wrap">
@@ -47,8 +53,8 @@
         </div>
         <div class="crawl-options">
           <div class="field">
-            <label for="max-pages">Page limit <span>up to 50</span></label>
-            <input id="max-pages" name="maxPages" type="number" min="1" max="50" value="20">
+            <label for="max-pages">Page limit <span>up to 100000</span></label>
+            <input id="max-pages" name="maxPages" type="number" min="1" max="100000" value="100000">
           </div>
           <div class="field">
             <label for="max-depth">Link depth <span>up to 3</span></label>
@@ -60,7 +66,7 @@
       <p class="crawl-note"><span aria-hidden="true">ⓘ</span> AUTOSARCH respects robots.txt, stays on the website you enter, and only indexes public pages.</p>
       <p id="crawl-message" class="message" aria-live="polite"></p>
       <div class="saved-sources-row">
-        <button id="crawl-sources-button" class="secondary-crawl-button" type="button">Crawl saved links (51)</button>
+        <button id="crawl-sources-button" class="secondary-crawl-button" type="button">Crawl saved links</button>
         <span>One seed page per saved website; robots.txt rules apply.</span>
       </div>
       <p id="sources-message" class="message" aria-live="polite"></p>

@@ -1,51 +1,66 @@
 # AUTOSARCH
 
-AUTOSARCH is a local search engine. Choose a public website, crawl pages that
-its `robots.txt` permits, and search the resulting local index with a BM25-style
-relevance score. It uses only the Python standard library.
+AUTOSARCH is a small search engine that crawls public websites, respects their
+`robots.txt` rules, and ranks indexed pages with a BM25-style score. It uses
+only the Python standard library.
 
 ## Requirements
 
 - Python 3.9 or newer
 - A web browser
 
-No third-party packages or external search service are required.
+## Run locally
 
-## Run
+Start the server with `python app.py`, then open <http://127.0.0.1:8000>.
+On Windows, `python launch_autosarch.py` starts the server and opens the page.
 
-From the project directory, start the server:
+By default, the search index is stored in `autosarch.db` beside the app. Set
+`AUTOSARCH_DATA_DIR` to use another data directory. On a host, set `PORT` to
+the port provided by the hosting service and keep the data directory on
+persistent storage.
 
-```sh
-python app.py
+## Saved sources
+
+The **Crawl saved links** action reads URLs from `sources.txt`, checks each
+site's `robots.txt`, and tries one seed page per URL. Sites that disallow
+crawling or do not return HTML are skipped.
+
+## Public hosting on Render
+
+The repository includes a `render.yaml` deployment blueprint. In Render, choose
+**New > Blueprint**, connect `UMANGTECH130/AUTOSARCH`, and deploy the `autosarch`
+service. The blueprint configures HTTPS, a persistent disk for the SQLite
+index, and a generated crawl-admin key. Its plan requires persistent-disk
+support and may incur hosting charges.
+
+Search is public. Crawling requires the `AUTOSARCH_ADMIN_TOKEN` from the Render
+service environment; the website shows a private key field for owner-run
+crawls. Do not publish or share that key. The local database is not uploaded to
+GitHub; the hosted index starts empty and is populated by crawling allowed
+public pages.
+
+## Android app
+
+The `mobile-android` folder contains a WebView app for the hosted service. Once
+the Render HTTPS URL is ready, build an APK that opens it automatically:
+
+```powershell
+cd mobile-android
+.\gradlew.bat assembleDebug "-PautosarchServerUrl=https://your-service.onrender.com"
 ```
 
-Open <http://127.0.0.1:8000> in your browser. Enter a public website URL, choose
-a page limit and crawl depth, then select **Crawl & index**. Search results
-include only pages that were successfully indexed.
-
-On Windows, `python launch_autosarch.py` starts the local server and opens the
-page in your default browser. The launcher is optional; the app itself runs
-with `python app.py` on Windows, macOS, and Linux.
-
-## Index and saved sources
-
-The search index is stored in `autosarch.db` next to the app and survives server
-restarts. Crawling a website replaces its previously indexed pages; crawling a
-different website preserves the other sites in the index.
-
-The **Crawl saved links (51)** button reads the URLs in `sources.txt`, checks
-each site's `robots.txt`, and tries only its seed page. It does not follow links
-from those saved sources. Some sites may block crawling or return content that
-cannot be indexed.
+Replace the example with the service's real HTTPS URL. The APK is written to
+`app/build/outputs/apk/debug/app-debug.apk`. Without the build property, the
+app asks for an HTTPS server URL on first launch.
 
 ## Crawl limits and safety
 
 - Only public HTTP/HTTPS websites on standard ports can be crawled.
-- Crawling stays on the seed website's exact origin (scheme, host, and port),
+- Crawling stays on the exact origin (scheme, host, and port) of the seed URL,
   including redirects.
-- AUTOSARCH checks `robots.txt`, waits between page requests, limits each
-  download to 1 MB, and caps a crawl at 50 pages and depth 3.
-- The saved-links action checks at most 51 seed pages, with a delay between
-  websites.
-- It does not sign in, bypass access controls, or crawl local/private network
-  addresses.
+- AUTOSARCH checks `robots.txt`, waits between page requests, and limits each
+  download to 1 MB. A crawl is capped at 100,000 pages and depth 3.
+- Saved-source crawling checks at most 100,000 seed pages, one per URL, with a
+  delay between websites. It does not follow links from those seed pages.
+- The crawler does not sign in, bypass access controls, or crawl local/private
+  network addresses.

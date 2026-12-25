@@ -3,7 +3,9 @@ from __future__ import annotations
 import ipaddress
 import json
 import math
+import os
 import re
+import secrets
 import socket
 import sqlite3
 import threading
@@ -18,16 +20,20 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from urllib.robotparser import RobotFileParser
 
 
-HOST = "127.0.0.1"
-PORT = 8000
+HOST = os.environ.get("HOST", "0.0.0.0" if "PORT" in os.environ else "127.0.0.1")
+PORT = int(os.environ.get("PORT", "8000"))
 USER_AGENT = "AUTOSARCH/1.0 (+local, robots.txt respecting crawler)"
 MAX_RESPONSE_BYTES = 1_000_000
 CRAWL_DELAY_SECONDS = 0.6
 SOURCE_DELAY_SECONDS = 1.0
-MAX_SAVED_SOURCES = 51
+MAX_CRAWL_PAGES = 100_000
+MAX_SAVED_SOURCES = 100_000
 SCRIPT_DIR = Path(__file__).resolve().parent
-DATABASE = SCRIPT_DIR / "autosarch.db"
+DATA_DIR = Path(os.environ.get("AUTOSARCH_DATA_DIR", SCRIPT_DIR))
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+DATABASE = DATA_DIR / "autosarch.db"
 SOURCES_FILE = SCRIPT_DIR / "sources.txt"
+ADMIN_TOKEN = os.environ.get("AUTOSARCH_ADMIN_TOKEN", "")
 TOKEN_RE = re.compile(r"[^\W_]+", re.UNICODE)
 
 documents: list[dict] = []
@@ -291,7 +297,7 @@ def saved_source_urls() -> list[str]:
     if not unique_urls:
         raise ValueError("sources.txt does not contain any URLs.")
     if len(unique_urls) > MAX_SAVED_SOURCES:
-        raise ValueError("The saved sources list exceeds the 51-URL crawl limit.")
+        raise ValueError("The saved sources list exceeds the 100000-URL crawl limit.")
     return unique_urls
 
 
@@ -327,7 +333,7 @@ def source_crawl_progress() -> dict:
         }
 
 
-def search(query: str, limit: int = 20) -> list[dict]:
+def search(query: str, limit: int = MAX_CRAWL_PAGES) -> list[dict]:
     terms = list(dict.fromkeys(tokenize(query)))
     if not terms:
         return []
@@ -389,7 +395,19 @@ class AutosarchHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def require_crawl_admin(self) -> bool:
+        if not ADMIN_TOKEN:
+            return True
+        supplied_token = self.headers.get("X-Autosarch-Admin-Token", "")
+        if secrets.compare_digest(supplied_token.encode("utf-8"), ADMIN_TOKEN.encode("utf-8")):
+            return True
+        self.send_json(401, {"error": "A valid crawl admin key is required."})
+        return False
+
     def do_GET(self):
+        if self.path == "/api/config":
+            self.send_json(200, {"crawlRequiresToken": bool(ADMIN_TOKEN)})
+            return
         if self.path == "/api/status":
             with state_lock:
                 count = len(documents)
@@ -400,8 +418,14 @@ class AutosarchHandler(BaseHTTPRequestHandler):
             return
         if self.path.startswith("/api/search?"):
             from urllib.parse import parse_qs
-            query = parse_qs(urlsplit(self.path).query).get("q", [""])[0]
-            self.send_json(200, {"results": search(query)})
+            parameters = parse_qs(urlsplit(self.path).query)
+            query = parameters.get("q", [""])[0]
+            try:
+                result_limit = int(parameters.get("limit", [str(MAX_CRAWL_PAGES)])[0])
+            except ValueError:
+                result_limit = MAX_CRAWL_PAGES
+            result_limit = max(1, min(result_limit, MAX_CRAWL_PAGES))
+            self.send_json(200, {"results": search(query, result_limit)})
             return
         file_name = {"/": "index.html", "/app.js": "app.js", "/style.css": "style.css"}.get(self.path)
         if file_name is None:
@@ -448,10 +472,14 @@ class AutosarchHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.path == "/api/crawl-sources":
+            if not self.require_crawl_admin():
+                return
             self.start_saved_source_crawl()
             return
         if self.path != "/api/crawl":
             self.send_error(404)
+            return
+        if not self.require_crawl_admin():
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -464,10 +492,10 @@ class AutosarchHandler(BaseHTTPRequestHandler):
             seed_url = data.get("url", "")
             if not isinstance(seed_url, str):
                 raise ValueError("Enter a valid website URL.")
-            max_pages = data.get("maxPages", 20)
+            max_pages = data.get("maxPages", MAX_CRAWL_PAGES)
             max_depth = data.get("maxDepth", 2)
-            if not isinstance(max_pages, int) or isinstance(max_pages, bool) or not 1 <= max_pages <= 50:
-                raise ValueError("Page limit must be between 1 and 50.")
+            if not isinstance(max_pages, int) or isinstance(max_pages, bool) or not 1 <= max_pages <= MAX_CRAWL_PAGES:
+                raise ValueError("Page limit must be between 1 and 100000.")
             if not isinstance(max_depth, int) or isinstance(max_depth, bool) or not 0 <= max_depth <= 3:
                 raise ValueError("Crawl depth must be between 0 and 3.")
             if not crawl_lock.acquire(blocking=False):

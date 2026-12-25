@@ -6,6 +6,8 @@ const crawlButton = document.querySelector("#crawl-button");
 const crawlMessage = document.querySelector("#crawl-message");
 const crawlSourcesButton = document.querySelector("#crawl-sources-button");
 const sourcesMessage = document.querySelector("#sources-message");
+const crawlAdminField = document.querySelector("#crawl-admin-field");
+const crawlAdminKey = document.querySelector("#crawl-admin-key");
 const resultsSection = document.querySelector("#results-section");
 const resultsTitle = document.querySelector("#results-title");
 const resultCount = document.querySelector("#result-count");
@@ -18,6 +20,27 @@ async function requestJson(url, options) {
     throw new Error(data.error || `Request failed (${response.status}).`);
   }
   return data;
+}
+
+function crawlRequestHeaders(jsonBody = false) {
+  const headers = {};
+  if (jsonBody) {
+    headers["Content-Type"] = "application/json";
+  }
+  if (!crawlAdminField.hidden && crawlAdminKey.value) {
+    headers["X-Autosarch-Admin-Token"] = crawlAdminKey.value;
+  }
+  return headers;
+}
+
+async function configureCrawlAccess() {
+  try {
+    const config = await requestJson("/api/config");
+    crawlAdminField.hidden = !config.crawlRequiresToken;
+  } catch (error) {
+    crawlMessage.textContent = error.message;
+    crawlMessage.className = "message error";
+  }
 }
 
 async function refreshIndexStatus() {
@@ -99,7 +122,7 @@ searchForm.addEventListener("submit", async (event) => {
   resultsSection.hidden = false;
   resultsList.replaceChildren();
   try {
-    const data = await requestJson(`/api/search?q=${encodeURIComponent(query)}`);
+    const data = await requestJson(`/api/search?q=${encodeURIComponent(query)}&limit=100000`);
     showResults(query, data.results);
   } catch (error) {
     resultsTitle.textContent = "Search unavailable";
@@ -121,7 +144,7 @@ crawlForm.addEventListener("submit", async (event) => {
   try {
     const data = await requestJson("/api/crawl", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: crawlRequestHeaders(true),
       body: JSON.stringify({
         url,
         maxPages: Number(document.querySelector("#max-pages").value),
@@ -147,7 +170,10 @@ crawlSourcesButton.addEventListener("click", async () => {
   sourcesMessage.className = "message";
   sourcesMessage.textContent = "Starting a polite crawl of the saved source pages…";
   try {
-    await requestJson("/api/crawl-sources", { method: "POST" });
+    await requestJson("/api/crawl-sources", {
+      method: "POST",
+      headers: crawlRequestHeaders(),
+    });
     await refreshSavedCrawlProgress();
   } catch (error) {
     sourcesMessage.textContent = error.message;
@@ -159,3 +185,4 @@ crawlSourcesButton.addEventListener("click", async () => {
 
 refreshIndexStatus();
 refreshSavedCrawlProgress();
+configureCrawlAccess();

@@ -1,0 +1,22 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.autosarch.mobile'
+    compileSdk 35
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    defaultConfig {
+        applicationId 'com.autosarch.mobile'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+        def serverUrl = project.findProperty('autosarchServerUrl') ?: ''
+        buildConfigField 'String', 'DEFAULT_SERVER_URL', '"' + serverUrl.replace('\\', '\\\\').replace('"', '\\"') + '"'
+    }
+}
